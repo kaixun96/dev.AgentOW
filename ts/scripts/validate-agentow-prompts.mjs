@@ -351,6 +351,8 @@ const accessibilitySnippets = [
   "**Duplicate or conflicting ARIA:**",
   "Report duplicate names/descriptions, conflicting",
   "component already produces the required semantics",
+  "wrapper do not guarantee that screen readers announce position",
+  "AT evidence establishes redundant output",
   "## SPDS and Fluent V9 MessageBar announcement contract",
   "every SPDS component backed by it",
   "one `AriaLiveAnnouncer` toward the top of the React tree",

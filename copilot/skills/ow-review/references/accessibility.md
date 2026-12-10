@@ -107,7 +107,13 @@ Apply these checks to SPDS/Fluent usage and custom UI alike:
 - **Duplicate or conflicting ARIA:** inspect the accessibility output already supplied by
   SPDS/Fluent before adding ARIA at the call site. Report duplicate names/descriptions, conflicting
   roles or states, and wrapper ARIA that overrides the component contract. Do not report the mere
-  absence of explicit ARIA when the component already produces the required semantics.
+  absence of explicit ARIA when the component already produces the required semantics. Structural
+  position attributes (`role="listitem"`, `aria-posinset`, `aria-setsize`) on a non-focusable
+  wrapper do not guarantee that screen readers announce position when a nested focusable control
+  (such as a `<button>`) receives focus; do not flag `aria-describedby` position/count context on
+  that inner control as a redundant announcement from static markup alone. Report duplicate
+  position speech only when the focused element itself exposes that position semantics or runtime
+  AT evidence establishes redundant output.
 
 ## SPDS and Fluent V9 MessageBar announcement contract
 
