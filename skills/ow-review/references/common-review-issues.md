@@ -49,7 +49,9 @@ When applicable, test these first because they have high regression or rollback 
    rendering.
 13. Consume `ServiceScope`/`PageContext` only after readiness and account for preloaded chunks.
 14. Add unit regression tests with the production change for changed states, errors, and
-  enabled/disabled rollout paths at the behavior-owning consumer boundary. Do not require
+  new/changed rollout behavior at the behavior-owning consumer boundary. Do **not** require a unit
+  test for an unchanged KS-activated or Flight-off legacy rollback path (require fallback/disabled
+  coverage only when the current PR changes fallback/disabled behavior). Do not require
   automation-test changes unless the production change demonstrably breaks an existing test; any
   necessary automation update must explicitly set the Flight/KS state it validates. Do not add a unit test solely because a
   `Flights.ts`, `KillSwitches.ts`, or similar module gained a trivial constant/pass-through
@@ -335,8 +337,10 @@ production affordance.
 
 - Add regression tests for the failure state introduced by the change: repeated/same input,
   stale state, partial failure, cancellation, fallback, or error propagation as applicable.
-- While rollout can exercise both paths, test enabled/new and disabled/legacy behavior. Remove
-  fallback tests only when the fallback is retired.
+- Focus rollout unit tests on the new/changed behavior (Flight-enabled / KS-inactive). Do **not**
+  require new unit tests for an unchanged KS-activated or Flight-off legacy rollback branch;
+  require disabled/fallback test coverage only when the current PR changes fallback/disabled
+  behavior. Remove fallback tests when the fallback is retired.
 - Assert observable product behavior, not only calls to mocks. Screenshot tests are protective
   only when the required regression changes a failing assertion or enforced image result.
 - Cover meaningful multiplicity and branch variants such as multiple instances, changed
@@ -394,12 +398,30 @@ large components, or broad PR scope.
   one-use helper or shared component merely to reduce line count.
 - Keep PR behavior units reviewable and include rollout, test, and bundle evidence. Larger atomic
   migrations can be justified, but size alone is not proof of coherence.
+- Fix layout and styling defects in the DOM-owning package first. Before adding host-level
+  overrides around a shared component, check its repo-wide consumers; when the owning package
+  lives in the same monorepo and its consumer scope is bounded, fix the component's own SCSS/source
+  directly instead of scattering workarounds across host packages.
+- Discourage `[data-automation-id]` / `[data-testid]` as production CSS selectors, cross-package
+  DOM piercing, or exporting style constants from a shared package solely so hosts can pierce back
+  into that shared package's DOM. Accept an attribute-selector override only as a documented
+  fallback when the underlying package is unmodifiable (for example, an external library) or its
+  blast radius is prohibitive.
+- When review feedback invalidates the original premise of a workaround (for example, a PR bypassed
+  a shared package via host-level `[data-automation-id]` overrides, and review now requires editing
+  that shared package anyway), stop stacking piercing hooks onto the old workaround and converge
+  the fix into the single owning package (reverting redundant host-package, `package.json`, and
+  lockfile edits).
 - Comments should explain non-obvious safety, compatibility, or state constraints; remove comments
   that only restate identifiers.
 
 ## Avoid blanket findings
 
 Do not turn this reference into mechanical policy:
+
+- Do not treat `[data-automation-id]` / `[data-testid]` CSS selectors as an automatic blocker when
+  the target DOM belongs to an unmodifiable external package or carries prohibitive blast radius
+  and the fallback rationale is explicitly documented.
 
 - Do not demand a new Flight/KS when a proven parent gate already protects every path or when the
   change has no runtime rollout risk.
